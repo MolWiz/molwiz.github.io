@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MolWiz — Chemical Drawing, Analysis &amp; Naming</title>
+  <meta name="description" content="MolWiz is a desktop program for drawing chemical structures, reactions and schemes, and for working out formula, molecular weight, composition, CAS number, NMR spectra, and systematic names." />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #e2e8f0;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --accent: #0f766e;
+      --accent-soft: #f0fdfa;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+      --radius: 12px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    /* Navigation */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0.9rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--text);
+      text-decoration: none;
+      letter-spacing: -0.02em;
+    }
+
+    .brand span {
+      color: var(--primary);
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    nav a {
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      font-weight: 500;
+      transition: color 0.15s ease;
+    }
+
+    nav a:hover {
+      color: var(--primary);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.65rem 1.25rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      text-decoration: none;
+      transition: all 0.15s ease;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-outline {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* Hero */
+    .hero {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 4.5rem 1.5rem 3.5rem;
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid #99f6e4;
+      padding: 0.3rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 1.25rem;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.2rem, 5vw, 3.4rem);
+      line-height: 1.15;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-bottom: 1.1rem;
+      max-width: 820px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .hero p {
+      font-size: 1.12rem;
+      color: var(--text-muted);
+      max-width: 720px;
+      margin: 0 auto 2rem;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 0.9rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .download-note {
+      margin-top: 0.9rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* Sections */
+    section {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 3rem 1.5rem;
+    }
+
+    .section-header {
+      text-align: center;
+      margin-bottom: 2.25rem;
+    }
+
+    .section-header h2 {
+      font-size: 1.9rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.5rem;
+    }
+
+    .section-header p {
+      color: var(--text-muted);
+      max-width: 650px;
+      margin: 0 auto;
+    }
+
+    /* Grid cards */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: var(--shadow);
+    }
+
+    .card h3 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+      color: var(--text);
+    }
+
+    .card p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .card p:last-child {
+      margin-bottom: 0;
+    }
+
+    .card ul {
+      padding-left: 1.15rem;
+      color: var(--text-muted);
+      font-size: 0.93rem;
+    }
+
+    .card li {
+      margin-bottom: 0.35rem;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.94rem;
+    }
+
+    thead {
+      background: var(--surface-alt);
+    }
+
+    th, td {
+      padding: 0.85rem 1.1rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    code {
+      font-family: var(--mono);
+      background: var(--surface-alt);
+      padding: 0.15rem 0.4rem;
+      border-radius: 5px;
+      font-size: 0.86em;
+      color: var(--primary);
+    }
+
+    /* Manual Accordion / Filter */
+    .filter-bar {
+      max-width: 520px;
+      margin: 0 auto 1.75rem;
+    }
+
+    .filter-bar input {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.96rem;
+      font-family: var(--font);
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .filter-bar input:focus {
+      border-color: var(--primary);
+    }
+
+    details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 0.75rem;
+      overflow: hidden;
+    }
+
+    summary {
+      padding: 1rem 1.25rem;
+      font-weight: 700;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+    }
+
+    summary::-webkit-details-marker {
+      display: none;
+    }
+
+    summary::after {
+      content: "+";
+      font-size: 1.2rem;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    details[open] summary::after {
+      content: "−";
+    }
+
+    .details-body {
+      padding: 0 1.25rem 1.25rem;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      border-top: 1px solid var(--border);
+      padding-top: 1rem;
+    }
+
+    .details-body p {
+      margin-bottom: 0.65rem;
+    }
+
+    .details-body ul {
+      padding-left: 1.25rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .details-body li {
+      margin-bottom: 0.3rem;
+    }
+
+    /* Download Box */
+    .download-box {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 2.75rem 2rem;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+
+    .download-box h2 {
+      font-size: 1.9rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .download-box p {
+      color: #cbd5e1;
+      max-width: 620px;
+      margin: 0 auto 1.5rem;
+    }
+
+    .download-box .btn-primary {
+      background: #ffffff;
+      color: #0f172a;
+    }
+
+    .download-box .btn-primary:hover {
+      background: #e2e8f0;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 2rem 1.5rem;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-top: 3rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="nav-container">
+      <a href="#" class="brand">Mol<span>Wiz</span></a>
+      <nav>
+        <a href="#features">Features</a>
+        <a href="#naming">Naming &amp; NMR</a>
+        <a href="#formats">Formats</a>
+        <a href="#shortcuts">Shortcuts</a>
+        <a href="#manual">Manual</a>
+        <a href="#download" class="btn btn-primary">Download .exe</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="badge">Desktop Chemical Drawing, Analysis &amp; Naming</div>
+      <h1>Draw, Analyze &amp; Name Molecules with MolWiz</h1>
+      <p>
+        MolWiz is a desktop program for drawing chemical structures, reactions and schemes, and for working out what they are: formula, molecular weight, composition, CAS number, NMR predictions, and systematic name.
+      </p>
+      <div class="hero-actions">
+        <a href="#download" class="btn btn-primary">Download for Windows (.exe)</a>
+        <a href="#manual" class="btn btn-outline">Read the User Manual</a>
+      </div>
+      <div class="download-note">
+        Built on ChemDraft &amp; RDKit · Offline-first workflow · CDX / CDXML / MOL / Word (.docx) compatible
+      </div>
+    </section>
+
+    <!-- Core Features -->
+    <section id="features">
+      <div class="section-header">
+        <h2>Core Capabilities</h2>
+        <p>Professional conventions for everyday organic, medicinal, and organometallic chemistry.</p>
+      </div>
+      <div class="grid">
+        <div class="card">
+          <h3>2D Structure &amp; Scheme Drawing</h3>
+          <ul>
+            <li>Single, double, triple, bold wedge, hashed wedge, wavy, dashed, and hydrogen bonds.</li>
+            <li>91 arrow styles across seven columns (straight, curved, fishhook, equilibrium, retrosynthesis, block).</li>
+            <li>21 orbital tools (s, σ, sp, p, sp3, dxy, dz2) in open, shaded, and solid forms.</li>
+            <li>Clean Up 2D: <em>Standard</em>, <em>Folded</em> (long chains/peptides), and <em>Compact Ring</em> (cyclodextrins).</li>
+            <li>Turn/Flip Chain from Here, Kekulé or circle (Robinson) aromatic rings, and TLC plate drawing with Rf tracking.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>3D Conformers, Ball &amp; Stick &amp; Energies</h3>
+          <ul>
+            <li>Interactive <strong>Spin 3D</strong>, <strong>Ball &amp; Stick</strong>, and <strong>Stereo Pair</strong> views with Play rotation.</li>
+            <li>Measure bond distances, angles, dihedrals, points, centroids, lines, planes, and normals.</li>
+            <li><strong>MMFF94s Energy</strong> (40 conformers, 15 for &gt;50 heavy atoms) runs locally in kcal/mol.</li>
+            <li>Optional <strong>GFN2-xTB</strong> quantum estimate (Eh) with solvent support for Windows.</li>
+            <li>Hide hydrogens, toggle perspective strength, and inspect resonance &amp; tautomer forms.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Analysis &amp; Spectroscopy</h3>
+          <ul>
+            <li>Live Analysis Window: Formula, Exact mass, Molecular weight, m/z, Elemental analysis, CAS No., SMILES, Name, and Energy.</li>
+            <li>Linked text: change a structure and pasted names, SMILES, InChI, and analysis values update automatically.</li>
+            <li><strong>Mass Fragmentation</strong> (ESI+, ESI−, EI) with measured m/z matching and bond-cleavage highlighting.</li>
+            <li><strong>Isotopic Mass Distribution</strong> up to M+3 with isotopologue probabilities and PDF/Word export.</li>
+            <li><strong>Isomer Enumeration</strong> (up to 14 stereocentres/double bonds) with R/S, E/Z, meso detection, and CSV export.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Image &amp; PDF Recognition (DECIMER)</h3>
+          <ul>
+            <li>Offline <strong>Structure from Image</strong> and <strong>Reaction Scheme from Image</strong> from PNG, JPEG, TIFF, WebP, PDF (up to 50 MB), or screen capture.</li>
+            <li>Box or freehand lasso selection, rotation, zoom, and image cleanup (invert, B&amp;W, despeckle).</li>
+            <li>Molecular weight cross-check beside structures in reaction schemes.</li>
+            <li><strong>Scheme Spacing</strong> tool scales gaps and arrow lengths cleanly as one Undo step.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>NMR Prediction &amp; Impurities</h3>
+          <ul>
+            <li>Atom numbering from IUPAC name via OPSIN (with arrows, without arrows, or arrows only where needed).</li>
+            <li>¹H and ¹³C predictions with HOSE/increment estimates, carbon/group labels, multiplicity, and first-order J values.</li>
+            <li><strong>Show values</strong> and <strong>Expanded print</strong> for crowded spectra with custom ppm ranges.</li>
+            <li>Built-in offline <strong>NMR Impurities</strong> reference tool in its own tab.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Word &amp; ChemDraw Interoperability</h3>
+          <ul>
+            <li>Editable <strong>Drawing Object</strong> inside Microsoft Word (double-click to edit in MolWiz and save back).</li>
+            <li>Exports PDF, Word (.docx), SVG, PNG, CDX, CDXML, MOL, SMILES, and InChI.</li>
+            <li>Colour Mode (atoms by element) and Black &amp; White Mode for journal submissions.</li>
+            <li>Default Settings style sheets, Pen tool, Formula Text (CH₂), and grid tables with cell merging.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Naming & Metal Complexes -->
+    <section id="naming">
+      <div class="section-header">
+        <h2>Chemical Naming &amp; Metal Complexes</h2>
+        <p>Multiple naming engines with automatic offline fallback and verification.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>What it gives</th>
+              <th>Network</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>ChemWiz / Orthonym 1.1.0</strong></td>
+              <td>IUPAC-style name generated and verified on your computer (includes wider search for large cage-like structures such as cyclodextrins).</td>
+              <td>Offline (standard installer downloads ~100 MB engine; offline installer bundles it)</td>
+            </tr>
+            <tr>
+              <td><strong>Metal Complex Namer</strong></td>
+              <td>Sigma-Aldrich style (e.g., <code>Chloro[…-κN]ruthenium</code>) and TCI style (ligands, metal oxidation state, counter-ion) for transition-metal complexes, salen catalysts, and chiral Ts/Ms-DPEN &amp; DENEB ligands.</td>
+              <td>Offline (no engine download needed)</td>
+            </tr>
+            <tr>
+              <td><strong>FDA Substance List</strong></td>
+              <td>Built-in FDA registered substance names, trade/common names, code numbers, CAS numbers, and UNII.</td>
+              <td>Offline (nothing sent)</td>
+            </tr>
+            <tr>
+              <td><strong>PubChem</strong></td>
+              <td>IUPAC name, common name, and CID for exact structure including stereochemistry.</td>
+              <td>Online (sends InChIKey only)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Formats -->
+    <section id="formats">
+      <div class="section-header">
+        <h2>Saving, Opening &amp; Exporting</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Format</th>
+              <th>Use</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>.chemdraft</code></td>
+              <td>Native document format. Keeps everything, including links between structures, names, and analysis text.</td>
+            </tr>
+            <tr>
+              <td><code>CDX / CDXML</code></td>
+              <td>Exchange with ChemDraw and other chemical drawing programs. CDX saves also embed native data so reopening restores everything.</td>
+            </tr>
+            <tr>
+              <td><code>.mol</code></td>
+              <td>Single structure as an MDL molfile (File ▸ Export… or Save As). Opens as a new unsaved document so originals are never overwritten.</td>
+            </tr>
+            <tr>
+              <td><code>SMILES / InChI</code></td>
+              <td>Copy/paste structure exchange with databases and tools, including extended SMILES (<code>|m:…|</code>) for metal complexes.</td>
+            </tr>
+            <tr>
+              <td><code>PDF / DOCX / SVG / PNG</code></td>
+              <td>Publication-ready figures, Molecular Inspector reports, Isotopic Mass Distribution tables, and NMR printouts.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Keyboard Shortcuts -->
+    <section id="shortcuts">
+      <div class="section-header">
+        <h2>Keyboard Shortcuts</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Shortcut</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>Ctrl+N</code></td><td>New document</td></tr>
+            <tr><td><code>Ctrl+O</code></td><td>Open</td></tr>
+            <tr><td><code>Ctrl+S</code> / <code>Ctrl+Shift+S</code></td><td>Save / Save As</td></tr>
+            <tr><td><code>Ctrl+Z</code> / <code>Ctrl+Shift+Z</code></td><td>Undo / Redo</td></tr>
+            <tr><td><code>Ctrl+Shift+K</code></td><td>Clean Up 2D ▸ Standard</td></tr>
+            <tr><td><code>Ctrl+G</code> / <code>Ctrl+Shift+G</code></td><td>Group / Ungroup</td></tr>
+            <tr><td><code>Ctrl+Alt+C</code></td><td>Copy As SMILES</td></tr>
+            <tr><td><code>Ctrl+X</code> / <code>C</code> / <code>V</code></td><td>Cut / Copy / Paste</td></tr>
+            <tr><td><code>Ctrl+A</code></td><td>Select all</td></tr>
+            <tr><td><code>Delete</code></td><td>Delete selection</td></tr>
+            <tr><td><code>Esc</code></td><td>Finish text editing / cancel current operation / return to Select tool</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Interactive Manual Reference -->
+    <section id="manual">
+      <div class="section-header">
+        <h2>Quick Reference Manual</h2>
+        <p>Filter topics from the ChemWiz/MolWiz manual below.</p>
+      </div>
+      <div class="filter-bar">
+        <input type="text" id="manualFilter" placeholder="Filter manual topics (e.g., TLC, xTB, Licence, Privacy, Plugins)..." />
+      </div>
+
+      <div id="manualList">
+        <details>
+          <summary>1. Getting Started &amp; Main Window</summary>
+          <div class="details-body">
+            <p>Start the program to open a blank <strong>Untitled</strong> document. Pick a bond tool from the docked two-column <strong>Main palette</strong> on the left and click on the workspace to place a bond, click an end to extend the chain, or click an existing bond to change its order. Use the <strong>Text tool</strong> to change elements (e.g., <code>O</code>, <code>N</code>).</p>
+            <ul>
+              <li><strong>Menu bar (top):</strong> File, Edit, View, Object, Structure, Text, Curves, Colors, Search, Analyze, Plugins, Help.</li>
+              <li><strong>Document tabs:</strong> One tab per open document, with zoom control, B&amp;W/Colour slider, 3D Play button, and orange Default Settings (gear) button on the right.</li>
+              <li><strong>Zoom:</strong> Two-finger pinch, <code>Ctrl</code> + mouse wheel, View menu, or the zoom bar (100% in the middle).</li>
+            </ul>
+          </div>
+        </details>
+
+        <details>
+          <summary>2. Drawing Structures, Clean Up 2D &amp; R/S Configuration</summary>
+          <div class="details-body">
+            <p>Under <strong>Structure ▸ Clean Up 2D</strong>, choose <strong>Standard</strong> (<code>Ctrl+Shift+K</code>), <strong>Folded</strong> (compact chains/peptides), or <strong>Compact Ring</strong> (cyclodextrins and macrocycles). Right-click an atom or bond to use <strong>Turn Chain from Here</strong> or <strong>Flip Chain from Here</strong> while preserving stereochemistry.</p>
+            <p>Use <strong>Structure ▸ Show R/S Configuration</strong> (Selected Centre or Whole Molecule) to label stereocentres with red dashed arrows. Paste SMILES, InChI, or MOL blocks directly with <code>Ctrl+V</code>.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>3. Analysis Window, MMFF94s Energy &amp; xTB Energy</summary>
+          <div class="details-body">
+            <p>Open <strong>View ▸ Show Analysis Window</strong> to view live Formula, Exact mass, Molecular weight, m/z, Elemental analysis, CAS No., SMILES, Name, Energy, and xTB Energy. Press <strong>Paste</strong> to place linked results below the structure.</p>
+            <p><strong>MMFF94s Energy</strong> builds up to 40 conformers locally (15 for &gt;50 heavy atoms) to compare stereoisomers. <strong>xTB Energy (Windows)</strong> downloads the free GFN2-xTB binary (~38 MB, LGPL-3.0) on first use to compare isomers, tautomers, charged species, radicals, boron, salts, and some metal compounds with optional solvent models (water, methanol, DMSO, acetonitrile, chloroform).</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>4. Default Settings &amp; Style Sheets</summary>
+          <div class="details-body">
+            <p>The orange gear button controls defaults for <strong>new objects only</strong>: page size/orientation, default save format (<code>CDX</code>, <code>.chemdraft</code>, or <code>MOL</code>), bond dimensions, atom-label font/colour mode, typed text, arrow sizes, pen width (default 5 px), 3D rotation speed (default 5°), and ruler units.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>5. Plugins &amp; Updates</summary>
+          <div class="details-body">
+            <p>Bundled plugins enabled automatically: <strong>Orthonym Naming</strong> (structure to name), <strong>OPSIN</strong> (name to structure), <strong>NMR Predictor</strong>, and <strong>Structure from Image</strong> (DECIMER; engine ~850 MB download / ~2.5 GB installed only after your confirmation). Manage them under <strong>Plugins ▸ Add or Remove Plugins…</strong>. Naming engine updates can be checked via <strong>Plugins ▸ Check for Naming Engine Update…</strong> and rolled back if needed.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>6. Troubleshooting</summary>
+          <div class="details-body">
+            <ul>
+              <li><strong>CAS No. shows "not found":</strong> Compound may not have a CAS on PubChem, or stereochemistry/charge/salt differs.</li>
+              <li><strong>CAS No. connection error:</strong> Check internet/firewall; untick and re-tick the CAS row to retry.</li>
+              <li><strong>Generated name/analysis did not update:</strong> Linked results update on edits; if deleted and redrawn, re-run the command.</li>
+              <li><strong>Text box vanished:</strong> Empty text boxes are removed automatically.</li>
+              <li><strong>Bug reports:</strong> Use <strong>Help ▸ Report a Bug…</strong> to draft an email in your own mail program (nothing is sent without your review).</li>
+            </ul>
+          </div>
+        </details>
+
+        <details>
+          <summary>7. Privacy</summary>
+          <div class="details-body">
+            <p>Everything runs locally on your computer. PubChem is contacted only in three cases:</p>
+            <ul>
+              <li>CAS lookup when the CAS row is ticked (sends the structure's <strong>InChIKey</strong> only).</li>
+              <li>Naming a structure while the PubChem method is ticked (sends the <strong>InChIKey</strong> only; off by default).</li>
+              <li>A typed name in <em>Structure from Name</em> that OPSIN and the offline FDA list cannot read (sends the typed name; can be switched off under Default Settings ▸ Name to Structure).</li>
+            </ul>
+          </div>
+        </details>
+
+        <details>
+          <summary>8. Licence &amp; Activation</summary>
+          <div class="details-body">
+            <p>Each copy is tied to one computer via a one-way <strong>Machine ID</strong> fingerprint (Help ▸ ChemWiz Licence…). Press <strong>Copy Machine ID</strong> and send it to receive a licence key starting with <code>CWLIC2-</code>. Paste the key and press <strong>Activate</strong> (or use <strong>Choose Licence File…</strong>) to unlock immediately without restarting.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- Download Section -->
+    <section id="download">
+      <div class="download-box">
+        <h2>Download MolWiz for Windows</h2>
+        <p>
+          Get the Windows installer hosted directly on our server. Choose the standard installer (downloads the Orthonym naming engine on first use) or the offline installer with the engine included.
+        </p>
+        <!-- Replace the href below with your public HTTPS Cloudflare Tunnel / server URL -->
+        <a href="https://downloads.yourdomain.com/MolWiz-Setup.exe" class="btn btn-primary" download>
+          Download MolWiz-Setup.exe
+        </a>
+        <p style="margin-top: 1rem; font-size: 0.85rem; color: #94a3b8;">
+          Update the <code>href</code> link in <code>index.html</code> to point to your Linux server's public HTTPS URL.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>MolWiz — Built on the open-source ChemDraft project and RDKit for chemistry calculations.</p>
+  </footer>
+
+  <script>
+    const filterInput = document.getElementById('manualFilter');
+    const items = Array.from(document.querySelectorAll('#manualList details'));
+
+    filterInput.addEventListener('input', () => {
+      const q = filterInput.value.trim().toLowerCase();
+      items.forEach((el) => {
+        const text = el.textContent.toLowerCase();
+        const match = !q || text.includes(q);
+        el.style.display = match ? '' : 'none';
+        if (q && match) {
+          el.open = true;
+        }
+      });
+    });
+  </script>
+</body>
+</html>
